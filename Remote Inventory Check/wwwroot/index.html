@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiem Tra Ton Kho</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.success {
+            background-color: #d4edda;
+            border: 2px solid #c3e6cb;
+        }
+
+        .result.error {
+            background-color: #f8d7da;
+            border: 2px solid #f5c6cb;
+        }
+
+        .result-item {
+            margin-bottom: 12px;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #333;
+            display: inline-block;
+            min-width: 120px;
+        }
+
+        .result-value {
+            color: #555;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-available {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-out {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .error-message {
+            color: #721c24;
+            font-weight: 600;
+        }
+
+        .example-codes {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .example-codes strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .example-codes span {
+            display: inline-block;
+            background: white;
+            padding: 4px 8px;
+            margin: 4px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-codes span:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .loading {
+            display: inline-block;
+            margin-left: 10px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>&#128269; Kiem Tra Ton Kho</h1>
+        
+        <form id="inventoryForm">
+            <div class="form-group">
+                <label for="productCode">Ma San Pham:</label>
+                <input 
+                    type="text" 
+                    id="productCode" 
+                    name="productCode" 
+                    placeholder="Nhap ma san pham (VD: SP001)" 
+                    required
+                    autocomplete="off"
+                >
+            </div>
+            <button type="submit" id="submitBtn">Kiem Tra</button>
+        </form>
+
+        <div class="example-codes">
+            <strong>Ma san pham mau:</strong>
+            <span onclick="fillCode('SP001')">SP001</span>
+            <span onclick="fillCode('SP002')">SP002</span>
+            <span onclick="fillCode('SP003')">SP003</span>
+            <span onclick="fillCode('SP004')">SP004</span>
+            <span onclick="fillCode('SP005')">SP005</span>
+        </div>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://localhost:7014/api/inventory';
+        const form = document.getElementById('inventoryForm');
+        const resultDiv = document.getElementById('result');
+        const submitBtn = document.getElementById('submitBtn');
+        const productCodeInput = document.getElementById('productCode');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const productCode = productCodeInput.value.trim();
+            
+            if (!productCode) {
+                showError('Vui long nhap ma san pham');
+                return;
+            }
+
+            await checkInventory(productCode);
+        });
+
+        async function checkInventory(code) {
+            try {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = 'Dang kiem tra <span class="loading">&#8987;</span>';
+                resultDiv.style.display = 'none';
+
+                const response = await fetch(`${API_URL}/${code}`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        const error = await response.json();
+                        showError(error.message || 'Khong tim thay san pham');
+                    } else {
+                        showError('Da xay ra loi khi kiem tra ton kho');
+                    }
+                    return;
+                }
+
+                // Redirect to product detail page
+                window.location.href = `product-detail.html?code=${encodeURIComponent(code)}`;
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Khong the ket noi den server. Vui long kiem tra server da chay chua.');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Kiem Tra';
+            }
+        }
+
+        function showSuccess(data) {
+            const statusClass = data.quantity > 0 ? 'status-available' : 'status-out';
+            
+            resultDiv.className = 'result success';
+            resultDiv.innerHTML = `
+                <div class="result-item">
+                    <span class="result-label">Ma san pham:</span>
+                    <span class="result-value">${data.code}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Ten san pham:</span>
+                    <span class="result-value">${data.name}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">So luong ton:</span>
+                    <span class="result-value">${data.quantity} san pham</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Trang thai:</span>
+                    <span class="status-badge ${statusClass}">${data.status}</span>
+                </div>
+            `;
+            resultDiv.style.display = 'block';
+        }
+
+        function showError(message) {
+            resultDiv.className = 'result error';
+            resultDiv.innerHTML = `
+                <div class="error-message">&#10060; ${message}</div>
+            `;
+            resultDiv.style.display = 'block';
+        }
+
+        function fillCode(code) {
+            productCodeInput.value = code;
+            productCodeInput.focus();
+        }
+    </script>
+</body>
+</html>

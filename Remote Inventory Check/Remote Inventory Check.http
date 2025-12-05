@@ -1,0 +1,6 @@
+@Remote_Inventory_Check_HostAddress = http://localhost:5223
+
+GET {{Remote_Inventory_Check_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
